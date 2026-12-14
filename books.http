@@ -1,0 +1,166 @@
+@baseUrl = http://localhost:3000
+@host = http://localhost:3000/v1
+
+### =========================================================
+### Demo (ไม่ระบุเวอร์ชัน)
+### =========================================================
+
+GET {{baseUrl}}/demo/types/42?page=2
+Accept-Language: th-TH
+
+### =========================================================
+### Books (/v1/books — Prisma + MySQL books_db_week04)
+### =========================================================
+
+### แสดงรายการหนังสือ (คาดหวัง 200)
+GET {{host}}/books?page=1&limit=5
+
+### ค้นหาหนังสือจากคำสำคัญ (คาดหวัง 200)
+GET {{host}}/books/search?q=ฐานข้อมูล
+
+### เพิ่มหนังสือใหม่พร้อม isbn และ stock (คาดหวัง 201)
+# @name createBook
+POST {{host}}/books
+Content-Type: application/json
+
+{
+  "title": "สถาปัตยกรรมระบบฝั่งเซิร์ฟเวอร์",
+  "author": "อรรถวิท ชังคมานนท์",
+  "category": "programming",
+  "price": 450,
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 2
+}
+
+### [กรณีค่าซ้ำ] ส่ง ISBN เดิมซ้ำ (คาดหวัง 409)
+POST {{host}}/books
+Content-Type: application/json
+
+{
+  "title": "หนังสือ ISBN ซ้ำ",
+  "author": "ผู้ทดสอบ",
+  "category": "programming",
+  "price": 300,
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 1
+}
+
+### แก้ไขหนังสือที่สร้าง (คาดหวัง 200)
+PATCH {{host}}/books/{{createBook.response.body.$.id}}
+Content-Type: application/json
+
+{ "price": 460, "stock": 3 }
+
+### ลบหนังสือที่สร้าง (คาดหวัง 204)
+DELETE {{host}}/books/{{createBook.response.body.$.id}}
+
+### [กรณีผิดรูปแบบ] Param id ไม่ใช่จำนวนเต็ม (คาดหวัง 400)
+GET {{host}}/books/abc
+
+### =========================================================
+### Equipments (/v1/equipments — Prisma + MySQL books_db_week04)
+### =========================================================
+
+### แสดงรายการอุปกรณ์ (คาดหวัง 200)
+GET {{host}}/equipments?page=1&limit=5
+
+### เพิ่มอุปกรณ์ใหม่พร้อม assetCode และ stock (คาดหวัง 201)
+# @name createEquipment
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Sony Alpha A7C II",
+  "assetCode": "CAM-2026-001",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 1100,
+  "stock": 1,
+  "year": 2567
+}
+
+### ยืมอุปกรณ์ (stock 1 -> 0) (คาดหวัง 200)
+POST {{host}}/equipments/{{createEquipment.response.body.$.id}}/borrow
+
+### [กรณีสต็อกหมด] ยืมซ้ำเมื่อ stock = 0 (คาดหวัง 400)
+POST {{host}}/equipments/{{createEquipment.response.body.$.id}}/borrow
+
+### [กรณีค่าซ้ำ] ส่ง assetCode เดิมซ้ำ (คาดหวัง 409)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Dup Camera",
+  "assetCode": "CAM-2026-001",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 900,
+  "year": 2567
+}
+
+### ลบอุปกรณ์ที่สร้างทดสอบ (คาดหวัง 204)
+DELETE {{host}}/equipments/{{createEquipment.response.body.$.id}}
+
+### =========================================================
+### Menus (/v1/menus — อ้างอิงแบบ 03-Pipe-Validation-Zod ในหน่วยความจำ)
+### =========================================================
+
+### แสดงรายการอาหาร (คาดหวัง 200)
+GET {{host}}/menus?page=1&limit=5
+
+### เพิ่มเมนูใหม่ (คาดหวัง 201)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวผัดต้มยำทะเล",
+  "shop": "ครัวป้าแจ๋ว",
+  "category": "rice",
+  "price": 75,
+  "spicyLevel": 3
+}
+
+### [กรณีผิดกฎ] เครื่องดื่ม spicyLevel > 0 (คาดหวัง 400)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ชาเย็นเผ็ดมาก",
+  "shop": "มุมกาแฟสด",
+  "category": "drink",
+  "price": 35,
+  "spicyLevel": 3
+}
+
+### =========================================================
+### Bookings (/v1/bookings — อ้างอิงแบบ 03-Pipe-Validation-Zod ในหน่วยความจำ)
+### =========================================================
+
+### แสดงรายการจองห้องประชุม (คาดหวัง 200)
+GET {{host}}/bookings?page=1&limit=5
+
+### สร้างการจองใหม่ (คาดหวัง 201)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R401",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-12-15",
+  "startHour": 10,
+  "hours": 2
+}
+
+### [กรณีผิดกฎ] startHour + hours เกิน 20 นาฬิกา (คาดหวัง 400)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "สมชาย ใจดี",
+  "date": "2026-12-15",
+  "startHour": 18,
+  "hours": 3
+}
